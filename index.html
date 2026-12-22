@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>刷题</title>
+  <link rel="stylesheet" href="style.css?v=20261222-imaging">
+  <!-- 替换为国内BootCDN的KaTeX资源 -->
+<script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/KaTeX/0.16.9/katex.min.css">
+  <script src="https://cdn.bootcdn.net/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+</head>
+<body class="auth-required view-practice">
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <h1>刷题酱</h1>
+        <p id="subtitle">登录后错题、进度按账号保存，高效备考。</p>
+      </div>
+      <div class="top-right">
+        <div class="auth-strip">
+          <span id="authStatus">请先登录</span>
+          <button id="loginOpenBtn">登录/注册</button>
+          <button id="logoutBtn" class="hidden">退出</button>
+        </div>
+        <div class="stats">
+          <div><b id="statTotal">0</b><span>题库</span></div>
+          <div><b id="statDone">0</b><span>已刷</span></div>
+          <div><b id="statWrong">0</b><span>错题</span></div>
+          <div><b id="statFavorite">0</b><span>收藏</span></div>
+          <div><b id="statRate">0%</b><span>正确率</span></div>
+        </div>
+      </div>
+    </header>
+
+    <div id="authModal" class="auth-modal hidden">
+      <div class="auth-card">
+        <div class="panel-head">
+          <b>账号同步</b>
+          <button id="authCloseBtn">关闭</button>
+        </div>
+        <div class="auth-body">
+          <p>请先登录或注册。不同账号会有独立错题本、刷题次数和本轮进度。</p>
+          <label>用户名
+            <input id="authUsername" type="text" autocomplete="username" placeholder="3-32 位字母/数字/下划线">
+          </label>
+          <label>密码
+            <input id="authPassword" type="password" autocomplete="current-password" placeholder="至少 4 位">
+          </label>
+          <div id="authMessage" class="auth-message"></div>
+          <div class="auth-actions">
+            <button id="registerBtn">注册</button>
+            <button id="loginBtn" class="primary">登录</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <main class="layout">
+      <aside class="panel controls">
+        <div class="controls-row">
+          <div class="select-group">
+            <label for="chapterSelect">
+              章节
+              <select id="chapterSelect"></select>
+            </label>
+            <label for="typeSelect">
+              题型
+              <select id="typeSelect">
+                <option value="all">全部题型</option>
+                <option value="choice">单选题</option>
+                <option value="multi">多选题</option>
+                <option value="judge">判断题</option>
+                <option value="fill">填空题</option>
+              </select>
+            </label>
+          </div>
+          <div class="button-grid">
+            <button id="modeSequential" class="primary" type="button" data-mode="sequential">顺序刷题</button>
+            <button id="modeRandom" type="button" data-mode="random">随机刷题</button>
+            <button id="modeFavorite" type="button" data-mode="favorite">收藏刷题</button>
+            <button id="modeWrong" type="button" data-view="wrongbook" onclick="window.showWrongBook && window.showWrongBook()">错题记录</button>
+            <button id="resetRound">重开本轮</button>
+          </div>
+        </div>
+        <div class="controls-row">
+          <div class="toggles">
+            <label><input id="hideAnswered" type="checkbox"> 跳过本轮已答</label>
+            <label><input id="autoNext" type="checkbox"> 答对后自动下一题</label>
+          </div>
+          <label class="choice-mode">
+            单选作答
+            <select id="choiceModeSelect">
+              <option value="select">选项模式</option>
+              <option value="input">输入模式</option>
+            </select>
+          </label>
+          <div class="meter-wrapper">
+            <div class="meter">
+              <div class="meter-row"><span>本轮进度</span><span id="roundText">0 / 0</span></div>
+              <div class="bar"><i id="roundBar"></i></div>
+            </div>
+            <button id="clearStats" class="danger">清空统计</button>
+          </div>
+        </div>
+      </aside>
+
+      <section id="wrongHistoryPanel" class="panel wrong-history-panel">
+        <div class="panel-head">
+          <b>错题历史</b>
+          <span id="wrongHistorySummary">暂无错题</span>
+        </div>
+        <div id="wrongHistoryList" class="wrong-history-list">
+          <div class="wrong-empty">答错或直接看答案后，这里会记录错题次数、看答案次数和最近状态。</div>
+        </div>
+      </section>
+
+      <section class="panel quiz">
+        <div class="quiz-head">
+          <div>
+            <span id="badgeType" class="badge">题型</span>
+            <span id="badgeChapter" class="badge muted">章节</span>
+          </div>
+          <div id="positionText" class="position">0 / 0</div>
+        </div>
+
+        <article id="questionText" class="question"></article>
+
+        <div id="answerArea" class="answer-area"></div>
+
+        <div class="actions">
+          <button id="prevBtn">上一题</button>
+          <button id="checkBtn" class="primary">判题</button>
+          <button id="favoriteBtn" type="button">收藏</button>
+          <button id="askCurrentBtn">问 AI</button>
+          <button id="showAnswerBtn">看答案</button>
+          <button id="nextBtn">下一题</button>
+        </div>
+
+        <div id="resultBox" class="result hidden"></div>
+      </section>
+
+      <aside class="side-stack">
+        <section class="panel ai-panel">
+          <div class="panel-head">
+            <b>AI助教 辅导</b>
+            <button id="aiConfigToggle">配置</button>
+          </div>
+
+          <div id="aiConfig" class="ai-config hidden">
+            <label>接口地址
+              <input id="aiBaseUrl" type="text" placeholder="https://ark.cn-beijing.volces.com/api/v3">
+            </label>
+            <label>模型
+              <select id="aiModel">
+                <option value="doubao-seed-2-0-mini-260215">Doubao-Seed-2.0-Mini</option>
+              </select>
+            </label>
+            <label>API Key
+              <input id="aiKey" type="password" placeholder="输入你的API Key">
+            </label>
+            <div class="mini-actions">
+              <button id="saveAiConfig" class="primary">保存配置</button>
+              <button id="clearAiConfig">清除配置</button>
+            </div>
+            <p class="hint">API Key仅保存在浏览器内存中，刷新页面后需要重新输入。如遇跨域错误，请使用复制提示词功能。</p>
+          </div>
+
+          <div id="aiMessages" class="ai-messages">
+            <div class="ai-empty">遇到不会的题，点左侧“问 AI助教”，或直接输入知识点请教。</div>
+          </div>
+
+          <div class="ai-quick">
+            <button data-prompt="请用最简单的方式讲懂这道题，告诉我解题思路和易错点。">讲懂本题</button>
+            <button data-prompt="请把这道题的解题方法整理成模板，并给我易混淆点。">解题模板</button>
+            <button data-prompt="请围绕这道题再出1道相似题，答案写在最后。">举一反三</button>
+          </div>
+
+          <textarea id="aiInput" class="ai-input" placeholder="输入你想问的"></textarea>
+          <div class="ai-actions">
+            <button id="copyPromptBtn">复制提示词</button>
+            <button id="sendAiBtn" class="primary">发送</button>
+          </div>
+        </section>
+
+        <section class="panel list-panel">
+          <div class="panel-head">
+            <b>题目列表</b>
+            <span id="listCount">0</span>
+          </div>
+          <div id="questionList" class="question-list"></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script src="questions.js?v=20261222-imaging"></script>
+  <script src="app.js?v=20261222-imaging"></script>
+</body>
+</html>
